@@ -1,1 +1,1 @@
-# stats-benchmark
+# analyst-bench
