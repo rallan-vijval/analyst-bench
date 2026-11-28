@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AnalystBench
+website/_site/
+website/.quarto/
+data/**/*_fake*
+.DS_Store
