@@ -42,7 +42,7 @@ CONFIG = ROOT / "config" / "models.yaml"
 OUT_DIR = ROOT / "data" / "02-responses"
 
 # rough per-call guesses for --dry-run only (input tokens, output tokens)
-GUESS_TOKENS = {"cheap": (400, 800), "mid": (400, 1200), "upper-mid": (400, 1500), "frontier": (400, 1500)}
+GUESS_TOKENS = {"cheap": (400, 800), "mid": (400, 1200), "upper-mid": (400, 1500), "frontier": (400, 1500), "small": (400, 600)}
 
 
 def load_items() -> list[dict]:
