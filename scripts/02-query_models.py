@@ -23,6 +23,7 @@ slower than timeout_seconds are recorded as timeouts and graded as fails.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -41,7 +42,7 @@ CONFIG = ROOT / "config" / "models.yaml"
 OUT_DIR = ROOT / "data" / "02-responses"
 
 # rough per-call guesses for --dry-run only (input tokens, output tokens)
-GUESS_TOKENS = {"cheap": (400, 800), "mid": (400, 1200), "upper-mid": (400, 1500)}
+GUESS_TOKENS = {"cheap": (400, 800), "mid": (400, 1200), "upper-mid": (400, 1500), "frontier": (400, 1500)}
 
 
 def load_items() -> list[dict]:
@@ -49,8 +50,14 @@ def load_items() -> list[dict]:
         return [json.loads(line) for line in f]
 
 
+def prompt_sha(prompt: str) -> str:
+    """Fingerprint of the exact prompt text, so that a reply is only ever matched to
+    the version of the item it answered (items were revised after the pilot)."""
+    return hashlib.sha1(prompt.encode()).hexdigest()[:12]
+
+
 def call_key(r: dict) -> tuple:
-    return (r["model"], r["item_id"], r["variant"], r["repeat"])
+    return (r["model"], r["item_id"], r["variant"], r["repeat"], r.get("prompt_sha"))
 
 
 def load_done(path: Path) -> tuple[set, float]:
@@ -101,10 +108,11 @@ def main() -> None:
         for v in variants
         for it in items
         for m in models
-        if (m["name"], it["id"], v, r) not in done
+        if (m["name"], it["id"], v, r, prompt_sha(it["prompts"][v])) not in done
     ]
     print(f"{len(items)} items x {len(variants)} variant(s) x {repeats} repeat(s) x {len(models)} model(s)")
-    print(f"{len(jobs)} calls to make ({len(done)} already saved). Spent so far: ${spent:.2f} of ${cfg['budget_usd']:.2f}")
+    n_planned = len(models) * len(items) * len(variants) * repeats
+    print(f"{len(jobs)} calls to make ({n_planned - len(jobs)} already saved). Spent so far: ${spent:.2f} of ${cfg['budget_usd']:.2f}")
 
     if args.dry_run:
         prices = {m["name"]: m.get("price_per_m") for m in models}
@@ -144,7 +152,7 @@ def main() -> None:
         rec = {
             "model": m["name"], "slug": m["slug"], "tier_price": m["tier"],
             "item_id": it["id"], "suite": it["suite"], "tier": it["tier"],
-            "variant": v, "repeat": r, "run_date": run_date,
+            "variant": v, "repeat": r, "prompt_sha": prompt_sha(it["prompts"][v]), "run_date": run_date,
             "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             **res.to_dict(),
         }
@@ -172,12 +180,15 @@ def main() -> None:
 
 
 def _report_errors(path: Path) -> None:
-    """Summarise the latest result of every call: how many are still failing and why."""
+    """Summarise the latest result of every call for the current items: how many are
+    still failing and why."""
+    current = {prompt_sha(p) for it in load_items() for p in it["prompts"].values()}
     latest = {}
     with open(path) as f:
         for line in f:
             r = json.loads(line)
-            latest[call_key(r)] = r
+            if r.get("prompt_sha") in current:
+                latest[call_key(r)] = r
     bad = [r for r in latest.values() if r.get("error")]
     if not bad:
         print("All saved calls succeeded.")

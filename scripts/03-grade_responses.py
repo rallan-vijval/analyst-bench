@@ -15,6 +15,7 @@ grades and counted separately, because it says nothing about the model.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -37,10 +38,19 @@ def main() -> None:
             it = json.loads(line)
             items[it["id"]] = it
 
-    latest = {}
+    def sha(prompt: str) -> str:
+        return hashlib.sha1(prompt.encode()).hexdigest()[:12]
+
+    latest, stale = {}, 0
     with open(ROOT / "data" / "02-responses" / f"responses{suffix}.jsonl") as f:
         for line in f:
             r = json.loads(line)
+            it = items.get(r["item_id"])
+            # skip replies to an earlier version of an item: the prompt text changed
+            # since, or the reply predates prompt fingerprints (pilot 1)
+            if it is None or r.get("prompt_sha") != sha(it["prompts"][r["variant"]]):
+                stale += 1
+                continue
             latest[(r["model"], r["item_id"], r["variant"], r["repeat"])] = r
 
     rows, excluded = [], {}
@@ -66,11 +76,16 @@ def main() -> None:
         })
 
     df = pd.DataFrame(rows)
+    if df.empty:
+        print(f"No replies to the current items to grade ({stale} replies to earlier item versions skipped).")
+        return
     out = ROOT / "data" / "03-graded"
     out.mkdir(parents=True, exist_ok=True)
     df.to_csv(out / f"graded{suffix}.csv", index=False)
 
     print(f"{len(df)} graded calls, {df['error'].notna().sum()} timeouts (graded as fails)")
+    if stale:
+        print(f"{stale} saved replies were to an earlier version of an item and were not graded")
     if excluded:
         print("Not graded, latest attempt failed for an infrastructure reason "
               "(re-run 02-query_models.py to retry):")
