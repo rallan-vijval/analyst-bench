@@ -45,7 +45,12 @@ def test_count_sentences():
 
 def test_label_sample_is_stratified_and_reproducible():
     models = ["M1", "M2", "M3"]
-    keys = [(m, i["id"], v, r) for m in models for i in EXPLAIN for v, r in (("A", 1), ("A", 2), ("A", 3), ("B", 1))]
+    keys = [
+        (m, i["id"], v, r)
+        for m in models
+        for i in EXPLAIN
+        for v, r in (("A", 1), ("A", 2), ("A", 3), ("B", 1))
+    ]
     s1, s2 = label_sample(keys, ITEMS, per_model=6), label_sample(keys, ITEMS, per_model=6)
     assert s1 == s2 and len(s1) == 18 and len(set(s1)) == 18
     for m in models:

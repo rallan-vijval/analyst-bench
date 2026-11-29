@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [build-system]
 requires = ["hatchling"]
@@ -28,3 +28,24 @@ packages = ["src/analystbench"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "scripts", "tests"]
+
+[tool.ruff.lint]
+# pycodestyle errors and warnings, pyflakes, import order, pyupgrade, bugbear
+select = ["E", "W", "F", "I", "UP", "B"]
+ignore = [
+    "E501",  # the formatter sets line length; the remaining long lines are prompt text,
+             # and rewrapping it would change the exact bytes sent to the models
+    "B905",  # zip(strict=) would change behaviour in code that is already tested
+]
+
+[tool.ruff.lint.per-file-ignores]
+# helper functions defined and called inside one loop iteration in the truth checks
+"tests/*" = ["B023"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["analystbench"]

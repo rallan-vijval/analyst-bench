@@ -52,10 +52,19 @@ class _Stream:
             if self.closed.is_set():
                 raise RuntimeError("stream closed")
             time.sleep(self.gap)
-            yield _Chunk({"provider": "Anthropic", "model": "anthropic/claude-haiku-5.5-20261001",
-                          "choices": [{"delta": {"content": ch}, "finish_reason": None}]})
-        yield _Chunk({"choices": [{"delta": {}, "finish_reason": "stop"}],
-                      "usage": {"prompt_tokens": 90, "completion_tokens": 4, "cost": 0.0001}})
+            yield _Chunk(
+                {
+                    "provider": "Anthropic",
+                    "model": "anthropic/claude-haiku-5.5-20261001",
+                    "choices": [{"delta": {"content": ch}, "finish_reason": None}],
+                }
+            )
+        yield _Chunk(
+            {
+                "choices": [{"delta": {}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 90, "completion_tokens": 4, "cost": 0.0001},
+            }
+        )
 
     def close(self):
         self.closed.set()
