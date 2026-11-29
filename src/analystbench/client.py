@@ -93,7 +93,8 @@ RETRYABLE = {"rate_limit", "server"}
 def call_model(client, slug: str, provider: str | None, prompt: str,
                limiter: RateLimiter | None = None, max_attempts: int = 6,
                deadline_s: float | None = None,
-               price_per_m: tuple[float, float] | None = None) -> CallResult:
+               price_per_m: tuple[float, float] | None = None,
+               extra_body: dict | None = None) -> CallResult:
     """Send one user message and return the reply with usage and cost.
 
     The reply is streamed so that a hard wall-clock deadline can be enforced. (A
@@ -111,7 +112,7 @@ def call_model(client, slug: str, provider: str | None, prompt: str,
     estimated from the number of streamed chunks (about one token each) and the
     list price, and marked with cost_estimated=True.
     """
-    extra = {"usage": {"include": True}}
+    extra = {"usage": {"include": True}, **(extra_body or {})}
     if provider:
         extra["provider"] = {"order": [provider], "allow_fallbacks": False}
     for attempt in range(1, max_attempts + 1):
