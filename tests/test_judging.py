@@ -1,4 +1,13 @@
-"""Tests of the suite 5 judge helpers (no API calls)."""
+"""
+Purpose : Test the suite 5 judge helpers, with no API calls.
+Author  : Vijval Rallan
+Date    : 2026-11-29
+Checks  : the judge prompt has the reference facts and rubric but never names
+          the writer; verdicts are parsed from differently written judge replies;
+          sentence counting; the label sample is stratified by writer model and
+          reproducible from its seed.
+Run     : uv run pytest tests/test_judging.py
+"""
 
 from __future__ import annotations
 

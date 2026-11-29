@@ -1,4 +1,15 @@
-"""Tests of the statistics helpers against textbook formulas."""
+"""
+Purpose : Test the statistics helpers against textbook formulas and hand-worked
+          examples.
+Author  : Vijval Rallan
+Date    : 2026-11-29
+Checks  : the clustered SE equals the usual SE with one item per cluster, and
+          widens when items in a cluster agree; weighted mean; Holm adjustment
+          matches a hand calculation; kappa for perfect and chance agreement;
+          sensitivity and specificity; bootstrap ranks find a clear winner.
+Run     : uv run pytest tests/test_stats.py
+          uv run pytest            (all tests)
+"""
 
 from __future__ import annotations
 

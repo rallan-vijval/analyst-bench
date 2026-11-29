@@ -1,23 +1,35 @@
-"""Send AnalystBench items to every model and save the raw replies.
-
-Purpose: query each model in config/models.yaml through OpenRouter.
-Inputs:  data/01-items/items.jsonl, config/models.yaml, OPENROUTER_API_KEY in .env
-Outputs: data/02-responses/responses.jsonl   one line per call: item, model,
-             prompt variant, repeat, reply, tokens, cost, latency, provider
-Usage:
-    uv run python scripts/02-query_models.py --pilot --dry-run   # show the plan, no calls
-    uv run python scripts/02-query_models.py --pilot             # all 38 hard items once, about $1-2
-    uv run python scripts/02-query_models.py                     # full run: variant A x 3 repeats
-    uv run python scripts/02-query_models.py --variants B --repeats 1
-    uv run python scripts/02-query_models.py --fake              # offline test, no API
-
-The script is resumable: a call already saved without an error is skipped, so it
-can be re-run after an interruption; calls that failed for infrastructure reasons
-(rate limits, routing, server errors) are tried again on the next run. It stops
-starting new calls once the logged spend reaches budget_usd in the config.
-Requests to each model are spaced to at most max_rpm_per_model per minute, jobs are
-interleaved across models, and rate-limit errors are retried with backoff. Calls
-slower than timeout_seconds are recorded as timeouts and graded as fails.
+"""
+Purpose : Send the AnalystBench items to every writer model in config/models.yaml
+          through OpenRouter and save the raw replies.
+Author  : Vijval Rallan
+Date    : 2026-11-29
+Inputs  : data/01-items/items.jsonl
+          config/models.yaml   model slugs, pinned providers, prices, budget, timeout
+          .env                 OPENROUTER_API_KEY (gitignored; see .env.example)
+Outputs : data/02-responses/responses.jsonl   one line per call: item id, model,
+          prompt variant, repeat, prompt_sha, reply, tokens, cost, latency, provider,
+          error_kind and number of attempts. Lines are only ever appended.
+          data/02-responses/responses_fake.jsonl   with --fake (gitignored)
+Requires: 01-generate_items.py has been run. Internet access and OpenRouter credit.
+Notes   : Every call is pinned to one provider with fallbacks off, so a model name
+          always means the same host. Replies are streamed with a hard deadline
+          (timeout_seconds, 300 s): a call that runs over is cut off, saved as a
+          timeout and later graded as a fail.
+          Resumable: a call already saved without an error, for the current
+          wording of its item (same prompt_sha), is skipped. Calls that failed for
+          infrastructure reasons (rate limit, routing, server error) are tried
+          again on the next run. Rate limits and server errors are retried with
+          backoff; requests are spaced to max_rpm_per_model per model and jobs
+          are interleaved across models.
+          The script stops starting new calls once logged spend reaches budget_usd.
+          Spend for the published run: pilots about $3.3, wording A x 3 repeats
+          about $9.7, wording B x 1 repeat about $4.1.
+Run     : uv run python scripts/02-query_models.py --pilot --dry-run   (plan and rough cost, no calls)
+          uv run python scripts/02-query_models.py --pilot             (all 38 hard items once)
+          uv run python scripts/02-query_models.py                     (full run: wording A x 3)
+          uv run python scripts/02-query_models.py --variants B --repeats 1
+          uv run python scripts/02-query_models.py --models "Claude Opus 5.5"
+          uv run python scripts/02-query_models.py --fake              (offline test, no API)
 """
 
 from __future__ import annotations

@@ -1,8 +1,26 @@
-"""Calling models through OpenRouter, plus a fake model for offline testing.
-
-Every call is pinned to one provider with fallbacks disabled, so that the same
-model id always means the same host (Alexander 2026). Sampling settings are left
-at provider defaults. The exact same message bytes are sent to every model.
+"""
+Purpose : Call models through OpenRouter with a pinned provider, rate limiting,
+          retries and a hard deadline; plus a fake model for offline tests.
+Author  : Vijval Rallan
+Date    : 2026-11-29
+Contents: CallResult    what one call returns (reply, tokens, cost, latency,
+                        error_kind, attempts, cost_estimated)
+          make_client() OpenAI SDK client pointed at OpenRouter
+          RateLimiter   spaces requests to at most N per minute per model
+          call_model()  one call with retries and a wall-clock deadline
+          FakeModel     returns right, wrong and badly formatted answers offline
+Used by : scripts/02-query_models.py, scripts/04-judge_explanations.py,
+          tests/test_client.py
+Notes   : Every call is pinned to one provider with fallbacks disabled, so the
+          same model id always means the same host (Alexander 2026). Sampling
+          settings are left at provider defaults, and the exact same message bytes
+          are sent to every model.
+          Replies are streamed. A watchdog thread and a per-chunk check enforce the
+          deadline, because OpenRouter's keep-alive messages stopped the HTTP read
+          timeout from ever firing. For a call cut off at the deadline, cost is
+          estimated from the streamed text and the list price (cost_estimated).
+          Rate limits (429) and server errors (5xx) are retried with exponential
+          backoff; routing errors (404) and timeouts are not.
 """
 
 from __future__ import annotations

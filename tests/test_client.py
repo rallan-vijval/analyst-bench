@@ -1,4 +1,14 @@
-"""Tests of the API client's retries and deadline, using stand-in streams (no network)."""
+"""
+Purpose : Test the API client's retries, rate limiter and deadline using stand-in
+          streams, with no network calls.
+Author  : Vijval Rallan
+Date    : 2026-11-29
+Checks  : a streamed reply is assembled with its usage; a rate limit is retried
+          and then succeeds; a 404 is not retried; the client gives up after
+          max_attempts; a slow stream is cut at the deadline; a silent stream is
+          cut by the watchdog.
+Run     : uv run pytest tests/test_client.py
+"""
 
 from __future__ import annotations
 
