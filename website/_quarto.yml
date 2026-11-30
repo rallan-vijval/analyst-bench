@@ -1,0 +1,24 @@
+# Quarto renders website/index.qmd to ../docs, which GitHub Pages serves.
+# The page uses its own design (assets/style.css), so Quarto's theme and
+# page furniture are switched off.
+project:
+  type: default
+  output-dir: ../docs
+  resources:
+    - "assets/**"
+    - "data/**"
+
+format:
+  html:
+    minimal: true
+    theme: none
+    toc: false
+    anchor-sections: false
+    section-divs: false
+    smooth-scroll: false
+    link-citations: true
+    lang: en-CA
+    include-in-header: _includes/head.html
+    include-after-body: _includes/after.html
+
+bibliography: ../references.bib

@@ -94,7 +94,9 @@ judges:
     slug: openai/gpt-6.2-sol
     price_per_m: [2.00, 10.00]   # USD per million input, output tokens (OpenRouter, 2026-11-27)
     provider: OpenAI
+    tier: upper-mid              # same list price as Claude Sonnet 5.5
   - name: Gemini 4 Carbon
     slug: google/gemini-4-carbon
     price_per_m: [2.00, 10.00]   # USD per million input, output tokens (OpenRouter, 2026-11-27)
     provider: Google
+    tier: upper-mid              # same list price as Claude Sonnet 5.5

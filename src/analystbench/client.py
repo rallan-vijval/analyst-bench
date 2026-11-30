@@ -65,7 +65,7 @@ def make_client(timeout: float):
     key = os.environ.get("OPENROUTER_API_KEY")
     if not key:
         raise SystemExit("OPENROUTER_API_KEY is not set. Copy .env.example to .env and add your key.")
-    # retries are handled in call_model so that each kind of failure is treated deliberately
+    # retries are handled in call_model so that each type of failure is handled on purpose
     import httpx
 
     # the read timeout is the longest allowed gap between streamed chunks; the overall
