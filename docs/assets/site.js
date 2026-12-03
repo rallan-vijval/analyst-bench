@@ -36,7 +36,7 @@
   function symbolSVG(name, size = 18) {
     const m = ALL_DEV[name];
     if (!m) return "";
-    const s = size, c = s / 2, r = s / 2 - 1.2, sw = 1.3;
+    const s = size, c = s / 2, r = s / 2 - 1.4, sw = size >= 20 ? 1.7 : 1.5;
     let shape;
     switch (m.shape) {
       case "square": shape = `<rect x="1" y="1" width="${s - 2}" height="${s - 2}" rx="${s * 0.18}"/>`; break;
@@ -49,11 +49,11 @@
       case "ring": shape = `<circle cx="${c}" cy="${c}" r="${r}"/><circle cx="${c}" cy="${c}" r="${r - 2.6}" stroke-dasharray="1.5 2"/>`; break;
       default: shape = `<circle cx="${c}" cy="${c}" r="${r}"/>`;
     }
-    const fs = m.mark.length > 1 ? s * 0.42 : s * 0.52;
+    const fs = m.mark.length > 1 ? s * 0.45 : s * 0.56;
     const dy = m.shape === "triangle" ? s * 0.14 : 0;
     return `<svg class="sym" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="${sw}">${shape}</g><text x="${c}" y="${c + dy}" text-anchor="middle" dominant-baseline="central" font-size="${fs}">${m.mark}</text></svg>`;
   }
-  const modelLabel = (name, size = 18) => `<span>${symbolSVG(name, size)}${name}</span>`;
+  const modelLabel = (name, size = 22) => `<span>${symbolSVG(name, size)}${name}</span>`;
 
   // symbols inside d3 charts
   function addSymbol(g, name, x, y, size = 16) {
@@ -98,7 +98,7 @@
   // ------------------------------------------------------------------ 1. dot + interval (leaderboard, suites, wording)
   function dotInterval(node, rows, opt = {}) {
     const nw = narrow(node);
-    const rowH = opt.rowH || 34, lw = nw ? 150 : opt.labelWidth || 220, rw = nw ? 52 : opt.rightWidth || (opt.zero ? 190 : 150);
+    const rowH = opt.rowH || 34, lw = nw ? 150 : opt.labelWidth || 220, rw = nw ? 52 : opt.rightWidth || (opt.zero ? 200 : 168);
     const m = { t: opt.rightTitles && !nw ? 30 : 8, r: rw, b: 50, l: lw };
     const { g, iw, ih } = frame(node, m.t + m.b + rows.length * rowH, m);
     const dom = opt.domain || [Math.min(...rows.map((r) => r.lo)) - 0.02, 1];
@@ -109,13 +109,13 @@
     // group separators
     if (opt.groups) {
       rows.forEach((r, i) => {
-        if (i > 0 && rows[i - 1].group !== r.group) g.append("line").attr("x1", -lw + 4).attr("x2", iw + rw - 4).attr("y1", y(r.name) - y.step() * y.padding() / 2).attr("y2", y(r.name) - y.step() * y.padding() / 2).attr("stroke", LINE).attr("stroke-dasharray", "1 3");
+        if (i > 0 && rows[i - 1].group !== r.group) g.append("line").attr("x1", -lw + 4).attr("x2", iw + rw - 4).attr("y1", y(r.name) - y.step() * y.padding() / 2).attr("y2", y(r.name) - y.step() * y.padding() / 2).attr("stroke", "#6a655c").attr("stroke-dasharray", "2 3");
       });
     }
     const row = g.selectAll(".row").data(rows).join("g").attr("transform", (d) => `translate(0,${y(d.name) + y.bandwidth() / 2})`);
     row.append("rect").attr("x", -lw).attr("y", -y.step() / 2).attr("width", iw + lw + rw).attr("height", y.step()).attr("fill", "transparent");
-    row.each(function (d) { addSymbol(d3.select(this), d.name, -lw + 10, 0, 17); });
-    row.append("text").attr("class", "lbl").attr("x", -lw + 26).attr("dy", "0.35em").attr("font-size", nw ? 12.5 : null).text((d) => d.name);
+    row.each(function (d) { addSymbol(d3.select(this), d.name, -lw + 11, 0, 21); });
+    row.append("text").attr("class", "lbl").attr("x", -lw + 30).attr("dy", "0.35em").attr("font-size", nw ? 12.5 : null).text((d) => d.name);
     row.append("line").attr("x1", (d) => x(d.lo)).attr("x2", (d) => x(d.hi)).attr("stroke", (d) => d.color || opt.color || INK).attr("stroke-width", 2.2).attr("stroke-linecap", "round").attr("opacity", 0.55);
     row.append("circle").attr("cx", (d) => x(d.value)).attr("r", 5.2).attr("fill", (d) => d.color || opt.color || INK).attr("stroke", BG).attr("stroke-width", 1.5);
     row.append("text").attr("class", "val").attr("x", iw + 16).attr("dy", "0.35em").text((d) => (opt.valueFmt || pct)(d.value));
@@ -147,8 +147,8 @@
     const op = d3.scaleLinear().domain([0.35, 1]).range([0.06, 0.88]).clamp(true);
     ORDER.forEach((name) => {
       const r = g.append("g").attr("transform", `translate(0,${y(name)})`);
-      addSymbol(r, name, -lw + 10, y.bandwidth() / 2, 17);
-      lbl(r, -lw + 26, y.bandwidth() / 2, name);
+      addSymbol(r, name, -lw + 11, y.bandwidth() / 2, 21);
+      lbl(r, -lw + 30, y.bandwidth() / 2, name);
       cols.forEach((c) => {
         const v = val(name, c), color = SUITE[c] ? SUITE[c].color : INK;
         const cell = r.append("g").datum({ name, c, v });
@@ -186,8 +186,8 @@
     });
     names.forEach((name) => {
       const r = g.append("g").attr("transform", `translate(0,${y(name) + rowH / 2})`);
-      addSymbol(r, name, -lw + 10, 0, 17);
-      lbl(r, -lw + 26, 0, name);
+      addSymbol(r, name, -lw + 11, 0, 21);
+      lbl(r, -lw + 30, 0, name);
       const vals = tiers.map((t) => ({ t, v: ts.find((d) => d.model === name && d.tier === t)?.score }));
       const ext = d3.extent(vals, (d) => d.v);
       r.append("line").attr("x1", x(ext[0])).attr("x2", x(ext[1])).attr("stroke", color).attr("stroke-opacity", 0.35).attr("stroke-width", 2);
@@ -223,8 +223,8 @@
     rows.forEach((d) => {
       const r = g.append("g").attr("transform", `translate(0,${y(d.name) + rowH / 2})`).datum(d);
       r.append("rect").attr("x", -lw).attr("y", -rowH / 2).attr("width", iw + lw + 120).attr("height", rowH).attr("fill", "transparent");
-      addSymbol(r, d.name, -lw + 10, 0, 17);
-      lbl(r, -lw + 26, 0, d.name);
+      addSymbol(r, d.name, -lw + 11, 0, 21);
+      lbl(r, -lw + 30, 0, d.name);
       r.append("line").attr("x1", x(d.a)).attr("x2", x(d.b)).attr("stroke", MUTED).attr("stroke-width", 2).attr("stroke-opacity", 0.5);
       r.append("circle").attr("cx", x(d.a)).attr("r", 5.2).attr("fill", opt.colorA).attr("stroke", BG).attr("stroke-width", 1.2);
       r.append("circle").attr("cx", x(d.b)).attr("r", 5.2).attr("fill", opt.colorB).attr("stroke", BG).attr("stroke-width", 1.2);
@@ -246,7 +246,7 @@
   // Labels beside points: to the right, or to the left near the right edge; labels
   // whose boxes overlap are pushed apart vertically, with a thin leader if moved.
   function placeLabels(g, items, iw, ih) {
-    const cw = 7.1, gap = 18, rowH = 17;
+    const cw = 7.1, gap = 21, rowH = 17;
     items.forEach((q) => {
       q.w = q.name.length * cw;
       q.left = q.px + gap + q.w > iw;
@@ -266,7 +266,7 @@
       if (!moved) break;
     }
     items.forEach((q) => {
-      if (Math.abs(q.y - q.py) > 6) g.append("line").attr("x1", q.left ? q.px - 13 : q.px + 13).attr("y1", q.py).attr("x2", q.left ? q.x1 + 3 : q.x0 - 3).attr("y2", q.y).attr("stroke", FAINT).attr("stroke-width", 0.8);
+      if (Math.abs(q.y - q.py) > 6) g.append("line").attr("x1", q.left ? q.px - 16 : q.px + 16).attr("y1", q.py).attr("x2", q.left ? q.x1 + 3 : q.x0 - 3).attr("y2", q.y).attr("stroke", FAINT).attr("stroke-width", 0.8);
       lbl(g, q.left ? q.x1 : q.x0, q.y, q.name, "lbl", q.left ? "end" : "start").attr("font-size", 13);
     });
   }
@@ -288,8 +288,8 @@
       .attr("fill", "none").attr("stroke", MUTED).attr("stroke-opacity", 0.6).attr("stroke-dasharray", "4 4").attr("stroke-width", 1.2);
     const p = g.selectAll(".pt").data(MODELS).join("g").attr("transform", (d) => `translate(${x(d.cost_per_pass)},${y(d.overall)})`);
     p.append("line").attr("y1", (d) => y(d.lo) - y(d.overall)).attr("y2", (d) => y(d.hi) - y(d.overall)).attr("stroke", INK).attr("stroke-opacity", 0.35).attr("stroke-width", 2);
-    p.append("circle").attr("r", 13).attr("fill", BG).attr("stroke", (d) => (front.includes(d) ? INK : LINE)).attr("stroke-width", 1.2);
-    p.each(function (d) { addSymbol(d3.select(this), d.name, 0, 0, 16); });
+    p.append("circle").attr("r", 15).attr("fill", BG).attr("stroke", (d) => (front.includes(d) ? INK : LINE)).attr("stroke-width", 1.2);
+    p.each(function (d) { addSymbol(d3.select(this), d.name, 0, 0, 19); });
     placeLabels(g, MODELS.map((d) => ({ name: d.name, px: x(d.cost_per_pass), py: y(d.overall) })), iw, ih);
     hover(p, (d) => `<b>${d.name}</b><br><span class="tmono">Overall ${pct(d.overall)}% (${pct(d.lo)}–${pct(d.hi)})<br>${money(d.cost_per_pass)} per pass of the benchmark<br>median reply ${secs(d.median_latency)}</span>`);
   }
@@ -314,8 +314,8 @@
     MODELS.forEach((d) => {
       const r = g.append("g").attr("transform", `translate(0,${y(d.name) + rowH / 2})`).datum(d);
       r.append("rect").attr("x", -lw).attr("y", -rowH / 2).attr("width", iw + lw).attr("height", rowH).attr("fill", "transparent");
-      addSymbol(r, d.name, -lw + 10, 0, 17);
-      lbl(r, -lw + 26, 0, d.name);
+      addSymbol(r, d.name, -lw + 11, 0, 21);
+      lbl(r, -lw + 30, 0, d.name);
       r.append("rect").attr("x", x(d.rank_lo - 0.38)).attr("y", -8).attr("width", x(d.rank_hi + 0.38) - x(d.rank_lo - 0.38)).attr("height", 16).attr("rx", 8)
         .attr("fill", d.group === "top" ? INK : "none").attr("fill-opacity", d.group === "top" ? 0.16 : 0)
         .attr("stroke", d.group === "bottom" ? FAINT : INK2).attr("stroke-dasharray", d.group === "bottom" ? "3 3" : null);
@@ -336,11 +336,11 @@
     const colorFor = (v) => (v >= 0 ? d3.interpolateRgb("#2b2a26", POS)(Math.min(1, v / 0.12)) : d3.interpolateRgb("#2b2a26", NEG)(Math.min(1, -v / 0.12)));
     void col;
     ORDER.forEach((a, i) => {
-      addSymbol(g, a, -lw + 10, i * size + size / 2, 16);
-      lbl(g, -lw + 26, i * size + size / 2, a).attr("font-size", 13.5);
+      addSymbol(g, a, -lw + 11, i * size + size / 2, 20);
+      lbl(g, -lw + 30, i * size + size / 2, a).attr("font-size", 13.5);
       const t = g.append("g").attr("transform", `translate(${i * size + size / 2},-8) rotate(-45)`);
-      addSymbol(t, a, 6, 0, 14).attr("transform", "translate(-1,-7)");
-      lbl(t, 14, 0, a).attr("font-size", 12.5);
+      addSymbol(t, a, 7, 0, 17).attr("transform", "translate(-1,-8.5)");
+      lbl(t, 21, 0, a).attr("font-size", 12.5);
       ORDER.forEach((b, j) => {
         if (a === b) {
           g.append("rect").attr("x", j * size + 1).attr("y", i * size + 1).attr("width", size - 2).attr("height", size - 2).attr("rx", 4).attr("fill", "none").attr("stroke", LINE).attr("stroke-dasharray", "2 3");
@@ -383,8 +383,8 @@
     xAxis(g, x, ih, "Share of item-level variation that comes from repeating the same question (%)", (v) => f0(100 * v), 5);
     rows.forEach((d) => {
       const r = g.append("g").attr("transform", `translate(0,${y(d.model)})`).datum(d);
-      addSymbol(r, d.model, -lw + 10, y.bandwidth() / 2, 17);
-      lbl(r, -lw + 26, y.bandwidth() / 2, d.model);
+      addSymbol(r, d.model, -lw + 11, y.bandwidth() / 2, 21);
+      lbl(r, -lw + 30, y.bandwidth() / 2, d.model);
       r.append("rect").attr("width", x(d.repeat_share_of_item_variance)).attr("height", y.bandwidth()).attr("rx", 3).attr("fill", INK2).attr("fill-opacity", 0.75);
       r.append("text").attr("class", "val").attr("x", x(d.repeat_share_of_item_variance) + 8).attr("y", y.bandwidth() / 2).attr("dy", "0.35em").text(f0(100 * d.repeat_share_of_item_variance));
       hover(r, (q) => `<b>${q.model}</b><br><span class="tmono">within-item variance ${d3.format(".3f")(q.within_item_var)}<br>between-item variance ${d3.format(".3f")(q.between_item_var)}</span>`);
@@ -407,8 +407,8 @@
     const p = g.selectAll(".pt").data(rows).join("g").attr("transform", (d) => `translate(${x(d[j1 + "_score"])},${y(d[j2 + "_score"])})`);
     p.append("line").attr("x1", (d) => x(d[j1 + "_score"] - 1.96 * d[j1 + "_se"]) - x(d[j1 + "_score"])).attr("x2", (d) => x(d[j1 + "_score"] + 1.96 * d[j1 + "_se"]) - x(d[j1 + "_score"])).attr("stroke", SUITE.explain.color).attr("stroke-opacity", 0.4).attr("stroke-width", 2);
     p.append("line").attr("y1", (d) => y(d[j2 + "_score"] - 1.96 * d[j2 + "_se"]) - y(d[j2 + "_score"])).attr("y2", (d) => y(Math.min(1.05, d[j2 + "_score"] + 1.96 * d[j2 + "_se"])) - y(d[j2 + "_score"])).attr("stroke", SUITE.explain.color).attr("stroke-opacity", 0.4).attr("stroke-width", 2);
-    p.append("circle").attr("r", 12).attr("fill", BG).attr("stroke", SUITE.explain.color);
-    p.each(function (d) { addSymbol(d3.select(this), d.model, 0, 0, 15); });
+    p.append("circle").attr("r", 14).attr("fill", BG).attr("stroke", SUITE.explain.color);
+    p.each(function (d) { addSymbol(d3.select(this), d.model, 0, 0, 18); });
     placeLabels(g, rows.map((d) => ({ name: d.model, px: x(d[j1 + "_score"]), py: y(d[j2 + "_score"]) })), iw, ih);
     hover(p, (d) => `<b>${d.model}</b><br><span class="tmono">${j1}: ${pct(d[j1 + "_score"])}%<br>${j2}: ${pct(d[j2 + "_score"])}%<br>gap ${pts(d.judge_gap)} points (SE ${f1(100 * d.judge_gap_se)})</span>`);
   }
@@ -505,13 +505,13 @@
     node.classList.add("cards");
     node.innerHTML = `
       <div class="card"><div class="eyebrow">Top group</div>
-        <div class="card-models">${c.top_group.map((n) => `<span>${symbolSVG(n, 22)}${n}</span>`).join("")}</div>
+        <div class="card-models">${c.top_group.map((n) => `<span>${symbolSVG(n, 26)}${n}</span>`).join("")}</div>
         <div class="card-note">Rank intervals all include first place: ${c.top_group.map((n) => `${M[n].rank_lo}–${M[n].rank_hi}`).join(", ")}.</div></div>
       <div class="card"><div class="eyebrow">Best value in the top group</div>
-        <div class="card-title">${symbolSVG(v.name, 24)}${v.name}</div>
+        <div class="card-title">${symbolSVG(v.name, 28)}${v.name}</div>
         <div class="card-note">${money(v.cost_per_pass)} to answer every item once, against ${money(pricey.cost_per_pass)} for ${pricey.name}.</div></div>
       <div class="card"><div class="eyebrow">Right answer, extra words</div>
-        <div class="card-title">${symbolSVG(gp.model, 24)}${gp.model}</div>
+        <div class="card-title">${symbolSVG(gp.model, 28)}${gp.model}</div>
         <div class="card-note">${SUITE[gp.suite].label}: ${pct(gp.lenient)}% correct, but only ${pct(gp.strict)}% as the bare answer the prompt asked for.</div></div>`;
   }
 
@@ -522,7 +522,7 @@
       let verdict = "";
       if (r.passed != null) verdict = r.passed >= 1 ? '<span class="verdict pass">passed</span>' : r.passed <= 0 ? '<span class="verdict fail">failed</span>' : '<span class="verdict fail">split judges</span>';
       if (r.timeout) verdict = '<span class="verdict fail">timed out</span>';
-      return `<div class="ex-reply"><div class="who">${symbolSVG(r.model, 18)}${r.model}${verdict}</div><pre>${escapeHTML(r.reply || "(no reply before the 5-minute limit)")}</pre></div>`;
+      return `<div class="ex-reply"><div class="who">${symbolSVG(r.model, 21)}${r.model}${verdict}</div><pre>${escapeHTML(r.reply || "(no reply before the 5-minute limit)")}</pre></div>`;
     }).join("");
     const howMany = suite === "explain" ? `` : `<div class="eyebrow" style="margin-top:14px">${e.n_failed} of ${e.n_models} models failed this item</div>`;
     node.innerHTML = `<div class="example">
