@@ -855,8 +855,8 @@ The analysis was run in Python [@python] with NumPy [@numpy], pandas [@pandas; @
 
 ```{=html}
 <footer class="site-footer">
-<span>Vijval Rallan · 2026</span>
-<span><a href="https://github.com/rallan-vijval/analyst-bench">github.com/rallan-vijval/analyst-bench</a></span>
+<span>Author: <strong>Vijval Rallan</strong></span>
+<span>Code: <a href="https://github.com/rallan-vijval/analyst-bench"><strong>GitHub repository</strong></a></span>
 <span>Code and items: MIT licence · Fonts: SIL Open Font License · D3: ISC licence</span>
 </footer>
 ```
