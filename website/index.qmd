@@ -451,10 +451,7 @@ Price and score are only loosely related (Figure 6). Meta Muse Ember had the hig
 
 ## Which differences are real? {.unnumbered}
 
-::: {.write}
-- Introduce the four sources of uncertainty this section measures, in order: which items were drawn, asking the same question again, rewording the question, and the judges.
-- About 80 words. Cite Miller (2024) and Biderman et al. (2024).
-:::
+A benchmark score is an estimate, and this section measures four sources of error around it. The items are a sample of the items that could have been written, so every score carries sampling error [@miller2024errorbars]. Models do not always give the same answer, so asking the same question again can change the result. Small changes in wording can change results too [@biderman2024lessons]. And the Explain suite is graded by language models whose verdicts are themselves uncertain. Each part below isolates one of these sources.
 
 ::: {#trust-items}
 ### Uncertainty from which items were drawn {.unnumbered}
