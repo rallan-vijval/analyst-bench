@@ -736,6 +736,8 @@
         });
         bar.appendChild(b);
         p.hidden = i !== 0;
+        p.activate = () => b.click(); // used by figure and table links
+
       });
       box.prepend(bar);
     });
@@ -771,6 +773,97 @@
     document.querySelectorAll("[data-num]").forEach((s) => { if (vals[s.dataset.num] != null) s.textContent = vals[s.dataset.num]; });
   }
 
+  // ------------------------------------------------------------------ figure and table links
+  // Turns "Figure 5", "Table 2", "Figures 1, 3 and 7 to 14" and "(Figure 5, Probability tab)"
+  // in the text into links that open the right tab or fold and scroll to the figure or table.
+  function linkRefs() {
+    const page = document.querySelector(".page");
+    if (!page) return;
+
+    // 1. Find every caption label ("Figure 5." in bold) and the figure or table it belongs to.
+    const targets = {}; // "figure 5" -> [{ el, panel }]
+    page.querySelectorAll("strong").forEach((s) => {
+      const m = /^(Figure|Table) (\d+b?)\.$/.exec(s.textContent.trim());
+      if (!m) return;
+      s.dataset.capLabel = "true";
+      const el = s.closest(".figure") || s.closest("p");
+      const panel = el.closest(".tab-panel");
+      const key = (m[1] + " " + m[2]).toLowerCase();
+      el.id = el.id || (m[1] === "Figure" ? "fig-" : "tbl-") + m[2] + (panel ? "-" + panel.dataset.tab : "");
+      el.classList.add("xref-target");
+      (targets[key] = targets[key] || []).push({ el, panel });
+    });
+
+    // 2. Pick the right copy: the named tab, else the link's own tab, else the open tab.
+    function resolve(key, tabWord, from) {
+      const list = targets[key];
+      if (!list) return null;
+      if (tabWord) {
+        const w = tabWord.toLowerCase();
+        const hit = list.find((t) => t.panel && ((t.panel.dataset.label || "").toLowerCase().startsWith(w) || t.panel.dataset.tab === w));
+        if (hit) return hit;
+      }
+      const own = from.closest(".tab-panel");
+      return (own && list.find((t) => t.panel === own)) || list.find((t) => t.panel && !t.panel.hidden) || list[0];
+    }
+
+    function go(t) {
+      if (t.panel && t.panel.hidden && t.panel.activate) t.panel.activate();
+      const fold = t.el.closest("details");
+      if (fold && !fold.open) fold.open = true;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        t.el.scrollIntoView({ behavior: "smooth", block: "start" });
+        t.el.classList.remove("xref-flash"); void t.el.offsetWidth; t.el.classList.add("xref-flash");
+        history.replaceState(null, "", "#" + t.el.id);
+      }));
+    }
+
+    // 3. Walk the text and wrap each reference in a link.
+    const re = /\b(Figures?|Tables?)(\s+)(\d+b?(?:(?:,\s+|\s+and\s+|\s+to\s+)\d+b?)*)(?:,\s+([A-Z][a-z]+)(?:\s+[a-z&]+)*\s+tab)?/g;
+    const skip = "a, code, pre, svg, script, style, .chart, .fig-head, .tabbar, nav, [data-cap-label]";
+    const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (!n.parentElement.closest(skip) && /Figure|Table/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+
+    nodes.forEach((node) => {
+      const text = node.nodeValue, frag = document.createDocumentFragment();
+      let last = 0, m, any = false;
+      re.lastIndex = 0;
+      while ((m = re.exec(text))) {
+        const kind = m[1].startsWith("Figure") ? "figure" : "table";
+        const tabWord = m[4];
+        frag.append(text.slice(last, m.index));
+        // split "Figures 1, 3 and 7 to 14" into the word, then each number with its separator
+        const parts = m[3].split(/(,\s+|\s+and\s+|\s+to\s+)/);
+        const whole = m[0];
+        parts.forEach((part, i) => {
+          if (i % 2 === 1) { frag.append(part); return; }
+          const label = i === 0 ? m[1] + m[2] + part : part;
+          const t = resolve(kind + " " + part, tabWord, node.parentElement);
+          const own = t && t.el.contains(node);
+          if (t && !own) {
+            const a = el("a", "xref", label);
+            a.href = "#" + t.el.id;
+            a.addEventListener("click", (e) => {
+              e.preventDefault();
+              const r = resolve(kind + " " + part, tabWord, a);
+              a.href = "#" + r.el.id;
+              go(r);
+            });
+            frag.append(a); any = true;
+          } else frag.append(label);
+        });
+        frag.append(whole.slice(m[1].length + m[2].length + m[3].length));
+        last = m.index + whole.length;
+      }
+      if (!any) return;
+      frag.append(text.slice(last));
+      node.replaceWith(frag);
+    });
+  }
+
   // ------------------------------------------------------------------ start
   // Table captions go above the table, figure captions below the figure.
   function captionsAboveTables() {
@@ -788,6 +881,7 @@
     setupFolds();
     setupTabs();
     fillNumbers();
+    linkRefs();
     document.querySelectorAll("[data-chart]").forEach(mount);
     setupNav();
     let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => redrawVisible(false), 150); });

@@ -299,3 +299,14 @@ details.fold > .fold-body { padding: 0 24px 22px; }
 .bench-card td:nth-child(2) { white-space: nowrap; color: var(--ink); padding-right: 24px; }
 .bench-card td:first-child { color: var(--muted); font-family: var(--mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
 .bench-card tbody tr td:first-child:not(:empty) { border-top: 1px solid var(--ink-2); }
+
+/* Figure and table links in the text: same look as other links; the target lands below
+   the sticky suite tabs and is briefly outlined so the eye finds it. */
+.xref { white-space: nowrap; }
+.xref-target { scroll-margin-top: 28px; }
+.tab-panel .xref-target { scroll-margin-top: 76px; }
+.xref-flash { animation: xref-flash 1.8s ease-out; }
+@keyframes xref-flash {
+  0%, 35% { box-shadow: 0 0 0 2px var(--ink-2); }
+  100% { box-shadow: 0 0 0 2px transparent; }
+}
