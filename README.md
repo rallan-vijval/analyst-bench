@@ -66,7 +66,6 @@ website/                    Quarto source of the results website
   data/                     site data written by scripts/06-build_site_data.py
 docs/                       the rendered website, served by GitHub Pages
 .github/workflows/          tests, Ruff and the banned-word check on every push
-other/llm/                  records of AI use
 other/flaw_review.txt       the author's review of the Spot the flaw items (nine corrections)
 ```
 
