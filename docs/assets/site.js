@@ -125,6 +125,27 @@
       g.append("text").attr("class", "axis-title").attr("x", iw + 16).attr("y", -14).text(opt.rightTitles[0]);
       g.append("text").attr("class", "axis-title").attr("x", iw + 66).attr("y", -14).text(opt.rightTitles[1]);
     }
+    if (opt.judgeMarks) {
+      // the score under each judge alone: solid tick for the first judge, open for the second
+      const [ja, jb] = opt.judgeMarks.names;
+      row.each(function (d) {
+        const jm = opt.judgeMarks.byModel[d.name];
+        if (!jm) return;
+        const r = d3.select(this);
+        r.append("line").attr("x1", x(jm.a)).attr("x2", x(jm.b)).attr("stroke", opt.color).attr("stroke-opacity", 0.25).attr("stroke-width", 6).attr("stroke-linecap", "round");
+        r.append("line").attr("x1", x(jm.a)).attr("x2", x(jm.a)).attr("y1", -9).attr("y2", 9).attr("stroke", opt.color).attr("stroke-width", 2);
+        r.append("line").attr("x1", x(jm.b)).attr("x2", x(jm.b)).attr("y1", -9).attr("y2", 9).attr("stroke", INK2).attr("stroke-width", 2).attr("stroke-dasharray", "3 2");
+      });
+      const leg = g.append("g").attr("transform", "translate(0,-16)");
+      leg.append("line").attr("y1", -6).attr("y2", 6).attr("stroke", opt.color).attr("stroke-width", 2);
+      lbl(leg, 8, 0, `${ja} alone`, "axis-title");
+      const off = (ja.length + 6) * 7.6 + 30;
+      leg.append("line").attr("x1", off).attr("x2", off).attr("y1", -6).attr("y2", 6).attr("stroke", INK2).attr("stroke-width", 2).attr("stroke-dasharray", "3 2");
+      lbl(leg, off + 8, 0, `${jb} alone`, "axis-title");
+      const off2 = off + (jb.length + 6) * 7.6 + 30;
+      leg.append("circle").attr("cx", off2).attr("r", 5).attr("fill", opt.color);
+      lbl(leg, off2 + 9, 0, "headline (mean of both)", "axis-title");
+    }
     hover(row, opt.tip || ((d) => `<b>${d.name}</b><br><span class="tmono">${pct(d.value)}% (95% interval ${pct(d.lo)} to ${pct(d.hi)})</span>`));
   }
 
@@ -440,6 +461,36 @@
     });
   }
 
+  // ------------------------------------------------------------------ 12. explain criteria
+  function explainCriteria(node) {
+    const crit = ["size_direction", "no_causal", "uncertainty", "plain_language"];
+    const title = { size_direction: "SIZE AND DIRECTION", no_causal: "NO CAUSAL CLAIM", uncertainty: "UNCERTAINTY", plain_language: "PLAIN LANGUAGE" };
+    const [j1, j2] = JUDGES.map((j) => j.name);
+    const rows = D.explain_criteria;
+    const ss = byKey(D.suite_scores.filter((d) => d.suite === "explain"), "model");
+    const names = [...ORDER].sort((a, b) => ss[b].score - ss[a].score || ORDER.indexOf(a) - ORDER.indexOf(b));
+    const rowH = 36, lw = narrow(node) ? 150 : 220;
+    const m = { t: 34, r: 4, b: 6, l: lw };
+    const { g, iw } = frame(node, m.t + m.b + names.length * rowH, m, 560);
+    const x = d3.scaleBand().domain(crit).range([0, iw]).paddingInner(0.06);
+    const y = d3.scaleBand().domain(names).range([0, names.length * rowH]).paddingInner(0.1);
+    crit.forEach((c) => g.append("text").attr("class", "axis-title").attr("x", x(c) + x.bandwidth() / 2).attr("y", -14).attr("text-anchor", "middle").text(title[c]));
+    const op = d3.scaleLinear().domain([0, 0.5]).range([0.04, 0.9]).clamp(true);
+    names.forEach((name) => {
+      const r = g.append("g").attr("transform", `translate(0,${y(name)})`);
+      addSymbol(r, name, -lw + 11, y.bandwidth() / 2, 21);
+      lbl(r, -lw + 30, y.bandwidth() / 2, name);
+      crit.forEach((c) => {
+        const d = rows.find((q) => q.model === name && q.criterion === c);
+        const cell = r.append("g").datum(d);
+        cell.append("rect").attr("x", x(c)).attr("width", x.bandwidth()).attr("height", y.bandwidth()).attr("rx", 5).attr("fill", SUITE.explain.color).attr("fill-opacity", op(d.fail_rate));
+        cell.append("text").attr("class", "val").attr("x", x(c) + x.bandwidth() / 2).attr("y", y.bandwidth() / 2).attr("dy", "0.35em").attr("text-anchor", "middle")
+          .style("fill", op(d.fail_rate) > 0.55 ? BG : INK).text(f1(100 * d.fail_rate));
+        hover(cell, (q) => `<b>${q.model}</b><br>${title[q.criterion].toLowerCase()}: failed in ${f1(100 * q.fail_rate)}% of replies<br><span class="tmono">${j1}: ${f1(100 * q[j1 + "_fail_rate"])}%<br>${j2}: ${f1(100 * q[j2 + "_fail_rate"])}%</span>`);
+      });
+    });
+  }
+
   // ------------------------------------------------------------------ tables
   function table(node, head, rows, numCols = []) {
     node.innerHTML = "";
@@ -573,7 +624,16 @@
   const suiteOptions = (keys) => keys.map((k) => (k === "overall" ? { key: "overall", label: "Overall" } : { key: k, label: SUITE[k].short, color: SUITE[k].color }));
   const CHARTS = {
     cards: (n) => cards(n),
-    leaderboard: (n) => dotInterval(n, MODELS.map((m) => ({ name: m.name, value: m.overall, lo: m.lo, hi: m.hi, group: m.group })), {
+    leaderboard: (n, sub) => {
+      if (sub && sub !== "all") {
+        const rows = D.hard_scores.filter((d) => d.subset === sub).map((d) => ({ name: d.model, value: d.score, lo: d.lo, hi: d.hi }))
+          .sort((a, b) => b.value - a.value || ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
+        return dotInterval(n, rows, { rightTitles: ["SCORE", "95% INTERVAL"], domain: [Math.floor((Math.min(...rows.map((r) => r.lo)) - 0.02) * 20) / 20, 1],
+          tip: (d) => `<b>${d.name}</b><br><span class="tmono">${pct(d.value)}% (95% interval ${pct(d.lo)} to ${pct(d.hi)})<br>${rows.length ? D.hard_scores.find((q) => q.model === d.name && q.subset === sub).n_items : ""} hard items</span>` });
+      }
+      return CHARTS.leaderboardAll(n);
+    },
+    leaderboardAll: (n) => dotInterval(n, MODELS.map((m) => ({ name: m.name, value: m.overall, lo: m.lo, hi: m.hi, group: m.group })), {
       groups: true, rightTitles: ["SCORE", "95% INTERVAL"], domain: [Math.floor((Math.min(...MODELS.map((m) => m.lo)) - 0.02) * 20) / 20, 1],
       tip: (d) => `<b>${d.name}</b><br><span class="tmono">${pct(d.value)}% (95% interval ${pct(d.lo)} to ${pct(d.hi)})<br>rank ${M[d.name].rank}, 95% rank interval ${M[d.name].rank_lo} to ${M[d.name].rank_hi}</span>` }),
     "leaderboard-table": (n) => leaderboardTable(n),
@@ -581,7 +641,12 @@
     "suite-score": (n, s) => {
       const rows = D.suite_scores.filter((d) => d.suite === s).map((d) => ({ name: d.model, value: d.score, lo: d.lo, hi: d.hi, method: d.ci_method }))
         .sort((a, b) => b.value - a.value || ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
-      dotInterval(n, rows, { color: SUITE[s].color, rightTitles: ["SCORE", "95% INTERVAL"], domain: [Math.min(0.3, Math.floor((Math.min(...rows.map((r) => r.lo)) - 0.02) * 10) / 10), 1],
+      let judgeMarks = null;
+      if (s === "explain") {
+        const [ja, jb] = JUDGES.map((j) => j.name);
+        judgeMarks = { names: [ja, jb], byModel: Object.fromEntries(D.judge_scores.map((d) => [d.model, { a: d[ja + "_score"], b: d[jb + "_score"] }])) };
+      }
+      dotInterval(n, rows, { color: SUITE[s].color, judgeMarks, rightTitles: ["SCORE", "95% INTERVAL"], domain: [Math.min(0.3, Math.floor((Math.min(...rows.map((r) => r.lo)) - 0.02) * 10) / 10), 1],
         tip: (d) => `<b>${d.name}</b><br><span class="tmono">${pct(d.value)}% (95% interval ${pct(d.lo)} to ${pct(d.hi)})<br>interval: ${d.method}</span>` });
     },
     tiers: (n, s) => tierDots(n, s),
@@ -613,6 +678,7 @@
         tip: (d) => `<b>${d.name}</b><br><span class="tmono">B − A: ${pts(d.value)} points<br>95% interval ${pts(d.lo)} to ${pts(d.hi)}</span>` });
     },
     "judge-scatter": (n) => judgeScatter(n),
+    "explain-criteria": (n) => explainCriteria(n),
     "judge-slope": (n) => judgeSlope(n),
     "judge-human": (n) => judgeHumanTable(n),
     "judge-judge": (n) => judgeJudgeTable(n),
@@ -622,6 +688,7 @@
   };
   // charts with a switch: which options, and the default
   const SWITCHES = {
+    leaderboard: { options: [{ key: "all", label: "All items" }, { key: "hard", label: "Hard items" }, { key: "hard_unsaturated", label: "Hard: Tables, Format, Explain" }], initial: "all" },
     passk: { options: suiteOptions(["table", "probability", "format", "flaw", "explain"]), initial: "explain" },
     wording: { options: suiteOptions(["overall", "table", "probability", "format", "flaw", "explain"]), initial: "overall" },
   };
